@@ -1,0 +1,68 @@
+format_version: "11"
+default_step_lib_source: https://github.com/bitrise-io/bitrise-steplib.git
+
+project_type: android
+
+workflows:
+  deploy:
+    description: |
+      The workflow tests, builds and deploys the app using `deploy-to-bitrise-io` step.
+
+      To run this workflow, you need to set up the following Environment Variables:
+      - `BITRISE_SCHEME` or `BITRISE_PROJECT_PATH` depending on your project.
+    steps:
+    - activate-ssh-key@4:
+        run_if: '{{setup_ssh_key | email}}'
+    - git-clone@6: {}
+    - cache-pull@2: {}
+    - install-missing-android-tools@3:
+        inputs:
+        - gradlew_path: $PROJECT_LOCATION/gradlew
+    - android-lint@0:
+        inputs:
+        - project_location: $PROJECT_LOCATION
+        - variant: $build_variant
+    - android-unit-test@1:
+        inputs:
+        - project_location: $PROJECT_LOCATION
+        - variant: $build_variant
+    - android-build@1:
+        inputs:
+        - project_location: $PROJECT_LOCATION
+        - variant: $build_variant
+    - deploy-to-bitrise-io@2: {}
+    - cache-push@2: {}
+
+  primary:
+    description: |
+      The workflow tests the app.
+    steps:
+    - activate-ssh-key@4:
+        run_if: '{{setup_ssh_key | email}}'
+    - git-clone@6: {}
+    - cache-pull@2: {}
+    - install-missing-android-tools@3:
+        inputs:
+        - gradlew_path: $PROJECT_LOCATION/gradlew
+    - android-lint@0:
+        inputs:
+        - project_location: $PROJECT_LOCATION
+        - variant: $build_variant
+    - android-unit-test@1:
+        inputs:
+        - project_location: $PROJECT_LOCATION
+        - variant: $build_variant
+    - deploy-to-bitrise-io@2: {}
+    - cache-push@2: {}
+
+app:
+  envs:
+  - opts:
+      is_expand: false
+    PROJECT_LOCATION: .
+  - opts:
+      is_expand: false
+    MODULE: app
+  - opts:
+      is_expand: false
+    VARIANT: debug
